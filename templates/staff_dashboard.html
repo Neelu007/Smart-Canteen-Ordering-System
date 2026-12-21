@@ -70,46 +70,52 @@
 
     <h2>Manage Food Items</h2>
 
-    <div class="food-container">
+    <div class="food-container" id="food-container">
 
         {% for food in food_items %}
 
-        <div class="food-card">
+<div class="food-card">
 
-            <h3>{{ food['name'] }}</h3>
-            <p>{{ food['description'] }}</p>
-            <strong>₹{{ "%.2f"|format(food['price']) }}</strong>
+    <img
+        src="{{ url_for('static', filename='images/food/' ~ (food['name']|lower|replace(' ', '-') ~ '.jpg')) }}"
+        alt="{{ food['name'] }}"
+        class="food-image"
+        onerror="this.style.display='none'"
+    >
 
-            <p>
-                Availability:
-                {% if food['available'] %}
-                    Available
-                {% else %}
-                    Unavailable
-                {% endif %}
-            </p>
+    <h3>{{ food['name'] }}</h3>
+    <p>{{ food['description'] }}</p>
+    <strong>₹{{ "%.2f"|format(food['price']) }}</strong>
 
-            <form method="POST"
-                  action="{{ url_for('staff_toggle_food', food_id=food['id']) }}">
-
-                <button type="submit" class="order-btn">
-                    Toggle Availability
-                </button>
-
-            </form>
-
-        </div>
-
+    <p>
+        Availability:
+        {% if food['available'] %}
+            Available
         {% else %}
+            Unavailable
+        {% endif %}
+    </p>
 
-        <p>No food items found.</p>
+    <form method="POST"
+          action="{{ url_for('staff_toggle_food', food_id=food['id']) }}">
 
-        {% endfor %}
+        <button type="submit" class="order-btn">
+            Toggle Availability
+        </button>
 
-    </div>
+    </form>
 
+</div>
+
+{% else %}
+
+<p>No food items found.</p>
+
+{% endfor %}
+</div>
     <h2>Student Orders</h2>
-
+    
+<div id="orders-container">
     {% for order in orders %}
 
     <div class="cart-item">
@@ -166,12 +172,111 @@
     <p>No student orders yet.</p>
 
     {% endfor %}
-
+</div>
 </section>
 
 <footer>
     <p>© 2026 Smart Canteen Ordering System</p>
 </footer>
+<script>
+const escapeHTML = (value) => {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+};
 
+async function updateDashboard() {
+    try {
+        const response = await fetch(
+            "{{ url_for('staff_dashboard_data') }}",
+            { credentials: "same-origin" }
+        );
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+
+        // Update food items
+document.getElementById("food-container").innerHTML =
+    data.foods.map(food => {
+        const imageName = food.name.toLowerCase()
+            .trim()
+            .replace(/\s+/g, "-");
+
+        return `
+            <div class="food-card">
+
+                <img
+                    src="/static/images/food/${encodeURIComponent(imageName)}.jpg"
+                    alt="${escapeHTML(food.name)}"
+                    class="food-image"
+                    onerror="this.style.display='none'"
+                >
+
+                <h3>${escapeHTML(food.name)}</h3>
+                <p>${escapeHTML(food.description || "")}</p>
+                <strong>₹${Number(food.price).toFixed(2)}</strong>
+
+                <p>
+                    Availability:
+                    ${food.available ? "Available" : "Unavailable"}
+                </p>
+
+                <form method="POST"
+                      action="/staff/menu/toggle/${food.id}">
+                    <button type="submit" class="order-btn">
+                        Toggle Availability
+                    </button>
+                </form>
+
+            </div>
+        `;
+    }).join("") || "<p>No food items found.</p>";
+
+        // Update student orders
+        document.getElementById("orders-container").innerHTML =
+            data.orders.map(order => `
+                <div class="cart-item">
+                    <div>
+                        <h3>Order #${order.id}</h3>
+                        <p>Student: ${escapeHTML(order.full_name)}</p>
+                        <p>Email: ${escapeHTML(order.email)}</p>
+                        <p>Food: ${escapeHTML(order.items || "No items")}</p>
+                        <p>Total: ₹${Number(order.total).toFixed(2)}</p>
+                        <p>Status: <strong>${escapeHTML(order.status)}</strong></p>
+                        <p>Placed: ${escapeHTML(order.created_at)}</p>
+                    </div>
+
+                    <form method="POST"
+                          action="/staff/order/update/${order.id}">
+                        <label>Update Status</label>
+                        <select name="status">
+                            ${["Pending", "Preparing", "Ready",
+                               "Completed", "Cancelled"].map(status => `
+                                <option value="${status}"
+                                    ${order.status === status ? "selected" : ""}>
+                                    ${status}
+                                </option>
+                            `).join("")}
+                        </select>
+                        <button type="submit" class="update-btn">
+                            Update Order
+                        </button>
+                    </form>
+                </div>
+            `).join("") || "<p>No student orders yet.</p>";
+
+    } catch (error) {
+        console.error("Dashboard update failed:", error);
+    }
+}
+
+updateDashboard();
+setInterval(updateDashboard, 5000);
+</script>
 </body>
 </html>
