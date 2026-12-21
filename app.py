@@ -1,3 +1,4 @@
+
 from datetime import timedelta
 import secrets
 import os
@@ -16,23 +17,21 @@ from database import (
     get_connection
 )
 
-
-# ---------------------------------
 # APPLICATION SETTINGS
-# ---------------------------------
 
 app = Flask(__name__)
-app.config.update(
-    SESSION_PERMANENT=True,
-    PERMANENT_SESSION_LIFETIME=timedelta(days=365),
-    SESSION_REFRESH_EACH_REQUEST=True,
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Lax"
-)
 
 app.secret_key = os.environ.get(
     "SECRET_KEY",
     "change-this-development-secret-key"
+)
+
+app.config.update(
+    PERMANENT_SESSION_LIFETIME=timedelta(minutes=30),
+    SESSION_REFRESH_EACH_REQUEST=True,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("RENDER", "").lower() == "true"
 )
 
 STAFF_REGISTRATION_CODE = os.environ.get(
@@ -43,33 +42,20 @@ STAFF_REGISTRATION_CODE = os.environ.get(
 create_tables()
 insert_sample_food()
 
-# Add new staff columns without deleting existing records
 connection = get_connection()
 
-columns = [
-    row["name"]
-    for row in connection.execute("PRAGMA table_info(staff)").fetchall()
-]
-
-if "email" not in columns:
-    connection.execute("ALTER TABLE staff ADD COLUMN email TEXT")
-
-if "registration_code" not in columns:
-    connection.execute("ALTER TABLE staff ADD COLUMN registration_code TEXT")
-
 connection.execute("""
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_email
-    ON staff(email)
-""")
-
-connection.execute("""
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_registration_code
-    ON staff(registration_code)
+    CREATE TABLE IF NOT EXISTS active_sessions (
+        role TEXT NOT NULL,
+        user_id INTEGER NOT NULL,
+        session_token TEXT NOT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(role, user_id)
+    )
 """)
 
 connection.commit()
 connection.close()
-
 # ---------------------------------
 # CHECK ACTIVE SESSION
 # ---------------------------------
@@ -253,35 +239,28 @@ def student_register():
 @app.route("/student/login", methods=["GET", "POST"])
 @guest_only
 def student_login():
-
     if request.method == "POST":
-
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
         connection = get_connection()
+        try:
+            student = connection.execute("""
+                SELECT * FROM students
+                WHERE LOWER(email) = ?
+            """, (email,)).fetchone()
+        finally:
+            connection.close()
 
-        student = connection.execute("""
-            SELECT * FROM students
-            WHERE email = ?
-        """, (email,)).fetchone()
-
-        connection.close()
-
-        if student and check_password_hash(
-            student["password_hash"], password
-        ):
-
+        if student and check_password_hash(student["password_hash"], password):
             session.clear()
-
-            token = create_active_session("student", student["id"])
-            
+            session.permanent = True
             session["user_id"] = student["id"]
             session["user_name"] = student["full_name"]
             session["role"] = "student"
-            session["active_session_token"] = token
-            session.permanent = True
-
+            session["active_session_token"] = create_active_session(
+                "student", student["id"]
+            )
             flash("Welcome back, " + student["full_name"] + "!")
             return redirect(url_for("menu"))
 
@@ -375,41 +354,34 @@ def staff_register():
 @app.route("/staff/login", methods=["GET", "POST"])
 @guest_only
 def staff_login():
-
     if request.method == "POST":
-
         login_id = request.form.get("login_id", "").strip()
         password = request.form.get("password", "")
 
         connection = get_connection()
+        try:
+            staff = connection.execute("""
+                SELECT * FROM staff
+                WHERE LOWER(email) = ?
+                   OR UPPER(staff_id) = ?
+                   OR UPPER(registration_code) = ?
+            """, (
+                login_id.lower(),
+                login_id.upper(),
+                login_id.upper()
+            )).fetchone()
+        finally:
+            connection.close()
 
-        staff = connection.execute("""
-            SELECT * FROM staff
-            WHERE email = ?
-               OR staff_id = ?
-               OR registration_code = ?
-        """, (
-            login_id.lower(),
-            login_id.upper(),
-            login_id.upper()
-        )).fetchone()
-
-        connection.close()
-
-        if staff and check_password_hash(
-            staff["password_hash"], password
-        ):
-
+        if staff and check_password_hash(staff["password_hash"], password):
             session.clear()
-
-            token = create_active_session("staff", staff["id"])
-
+            session.permanent = True
             session["user_id"] = staff["id"]
             session["user_name"] = staff["full_name"]
             session["role"] = "staff"
-            session["active_session_token"] = token
-            session.permanent = True
-
+            session["active_session_token"] = create_active_session(
+                "staff", staff["id"]
+            )
             flash("Welcome, " + staff["full_name"] + "!")
             return redirect(url_for("staff_dashboard"))
 
@@ -466,14 +438,27 @@ def menu():
         ORDER BY id
     """).fetchall()
 
+    profile = None
+
+    if session.get("role") == "student":
+        profile = connection.execute("""
+            SELECT full_name, email, id
+            FROM students WHERE id = ?
+        """, (session["user_id"],)).fetchone()
+
+    elif session.get("role") == "staff":
+        profile = connection.execute("""
+            SELECT full_name, staff_id, id
+            FROM staff WHERE id = ?
+        """, (session["user_id"],)).fetchone()
+
     connection.close()
 
     return render_template(
         "menu.html",
-        food_items=food_items
+        food_items=food_items,
+        profile=profile
     )
-
-
 # ---------------------------------
 # ADD TO CART
 # ---------------------------------
@@ -1051,6 +1036,90 @@ def staff_update_order(order_id):
 
     return redirect(url_for("staff_dashboard"))
 
+# ---------------------------------
+# AUTOMATIC UPDATE APIs
+# ---------------------------------
+
+# Get latest food availability
+@app.route("/api/menu-data")
+def menu_data():
+
+    connection = get_connection()
+
+    foods = connection.execute("""
+        SELECT id, name, description, price, available
+        FROM menu_items
+        WHERE available = 1
+        ORDER BY id
+    """).fetchall()
+
+    connection.close()
+
+    return jsonify({
+        "foods": [dict(food) for food in foods]
+    })
+
+
+# Get latest staff dashboard data
+@app.route("/api/staff/dashboard-data")
+@staff_required
+def staff_dashboard_data():
+
+    connection = get_connection()
+
+    foods = connection.execute("""
+        SELECT id, name, description, price, available
+        FROM menu_items
+        ORDER BY id DESC
+    """).fetchall()
+
+    orders = connection.execute("""
+        SELECT
+            orders.id,
+            orders.total,
+            orders.status,
+            orders.created_at,
+            students.full_name,
+            students.email,
+            GROUP_CONCAT(
+                order_items.food_name || ' x' ||
+                order_items.quantity, ', '
+            ) AS items
+        FROM orders
+        JOIN students ON orders.student_id = students.id
+        LEFT JOIN order_items
+            ON orders.id = order_items.order_id
+        GROUP BY orders.id
+        ORDER BY orders.id DESC
+    """).fetchall()
+
+    connection.close()
+
+    return jsonify({
+        "foods": [dict(food) for food in foods],
+        "orders": [dict(order) for order in orders]
+    })
+
+
+# Get latest orders for the logged-in student
+@app.route("/api/my-orders-data")
+@student_required
+def my_orders_data():
+
+    connection = get_connection()
+
+    orders = connection.execute("""
+        SELECT id, total, status, created_at
+        FROM orders
+        WHERE student_id = ?
+        ORDER BY id DESC
+    """, (session["user_id"],)).fetchall()
+
+    connection.close()
+
+    return jsonify({
+        "orders": [dict(order) for order in orders]
+    })
 
 # ---------------------------------
 # RUN APPLICATION - MUST BE LAST
