@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Food Menu - Smart Canteen</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<header class="navbar">
+    <h2>🍴 Smart Canteen</h2>
+
+    <nav>
+        <a href="/">Home</a>
+        <a href="/menu">Menu</a>
+        <a href="/cart">Cart</a>
+    </nav>
+</header>
+
+<section class="popular">
+
+    <h1>Our Delicious Menu 🍕</h1>
+    <p>Choose your favourite food!</p>
+
+    <div class="food-container">
+
+        {% for food in food_items %}
+
+        <div class="food-card">
+
+            <div class="food-image">🍽️</div>
+
+            <h3>{{ food['name'] }}</h3>
+
+            <p>
+                {{ food['description'] or 'Fresh and delicious food' }}
+            </p>
+
+            <div class="food-bottom">
+
+                <strong>
+                    ₹{{ "%.2f"|format(food['price']) }}
+                </strong>
+
+                <form action="{{ url_for('add_to_cart', food_id=food['id']) }}"
+                      method="POST">
+
+                    <button type="submit" class="order-btn">
+                        Add to Cart
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <p>No food items are currently available.</p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+<footer>
+    <p>© 2026 Smart Canteen Ordering System</p>
+</footer>
+
+</body>
+</html>

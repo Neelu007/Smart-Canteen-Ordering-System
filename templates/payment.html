@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Payment - Smart Canteen</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .payment-box {
+            max-width: 550px;
+            margin: 40px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,.1);
+        }
+        .payment-option {
+            display: block;
+            padding: 14px;
+            margin: 12px 0;
+            border: 1px solid #ddd;
+            border-radius: 9px;
+            cursor: pointer;
+        }
+        .pay-button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #16834a;
+            color: white;
+            font-size: 17px;
+            cursor: pointer;
+        }
+        .demo-note {
+            background: #fff4d6;
+            padding: 12px;
+            border-radius: 8px;
+            color: #72520a;
+        }
+    </style>
+</head>
+<body>
+
+<header class="navbar">
+    <h2>🍴 Smart Canteen</h2>
+    <a href="{{ url_for('cart') }}">Back to Cart</a>
+</header>
+
+<div class="payment-box">
+
+    <h1>Demo Payment</h1>
+
+    <p class="demo-note">
+        This is a simulated payment for project demonstration.
+        No real money will be transferred.
+    </p>
+
+    <h2>Order Summary</h2>
+
+    {% for item in items %}
+        <p>
+            {{ item.name }} × {{ item.quantity }}
+            <strong>₹{{ "%.2f"|format(item.subtotal) }}</strong>
+        </p>
+    {% endfor %}
+
+    <hr>
+
+    <h2>Total: ₹{{ "%.2f"|format(total) }}</h2>
+
+    <form method="POST">
+
+        <h3>Select Payment Method</h3>
+
+        <label class="payment-option">
+            <input type="radio" name="payment_method"
+                   value="UPI" required>
+            📱 UPI Payment
+        </label>
+
+        <label class="payment-option">
+            <input type="radio" name="payment_method"
+                   value="Card">
+            💳 Debit / Credit Card
+        </label>
+
+        <label class="payment-option">
+            <input type="radio" name="payment_method"
+                   value="Cash">
+            💵 Cash at Canteen
+        </label>
+
+        <button type="submit" class="pay-button">
+            Pay Now
+        </button>
+
+    </form>
+
+</div>
+
+</body>
+</html>

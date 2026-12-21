@@ -1,0 +1,50 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="5">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - Smart Canteen</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="navbar">
+    <h2>🍴 Smart Canteen</h2>
+    <nav>
+        <a href="{{ url_for('menu') }}">Menu</a>
+        <a href="{{ url_for('cart') }}">Cart</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+</header>
+
+<section class="popular">
+
+    <h1>My Orders</h1>
+
+    {% for order in orders %}
+
+    <div class="cart-item">
+        <div>
+            <h3>Order #{{ order['id'] }}</h3>
+           <p>Token: {{ order['token'] or 'Old Order' }}</p>
+           <p>Payment: {{ order['payment_status'] or 'Not available' }}</p>
+           <p>Status: {{ order['status'] }}</p>
+        </div>
+    </div>
+
+    {% else %}
+
+    <p>You haven't placed any orders yet.</p>
+
+    {% endfor %}
+
+    <a href="{{ url_for('menu') }}" class="order-btn">
+        Back to Menu
+    </a>
+
+</section>
+
+</body>
+</html>

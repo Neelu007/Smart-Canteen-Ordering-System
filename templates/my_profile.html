@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | Smart Canteen</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f6fa;
+            color: #252525;
+        }
+
+        nav {
+            background: #222;
+            padding: 16px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        nav h2 {
+            color: white;
+            margin: 0;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 18px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 30px auto;
+            padding: 15px;
+        }
+
+        .profile-card,
+        .order-card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000012;
+        }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .avatar {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: #e5e7ff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+        }
+
+        .profile-info p {
+            color: #666;
+            margin: 7px 0;
+        }
+
+        .token {
+            font-size: 24px;
+            font-weight: bold;
+            color: #16834a;
+        }
+
+        .status {
+            font-weight: bold;
+        }
+
+        .actions a {
+            display: inline-block;
+            background: #222;
+            color: white;
+            padding: 11px 16px;
+            margin: 10px 8px 0 0;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 25px;
+            color: #777;
+        }
+
+        @media (max-width: 600px) {
+            nav {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            nav a {
+                margin: 0 12px 0 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <h2>Smart Canteen</h2>
+
+    <div>
+        <a href="{{ url_for('menu') }}">Menu</a>
+        <a href="{{ url_for('cart') }}">Cart</a>
+        <a href="{{ url_for('my_profile') }}">View My Orders</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <section class="profile-card">
+        <div class="profile-header">
+            <div class="avatar">👤</div>
+
+            <div class="profile-info">
+                <h2>{{ student['full_name'] }}</h2>
+                <p>{{ student['email'] }}</p>
+                <p>Student Account</p>
+            </div>
+        </div>
+
+        <hr>
+
+        <h3>My Account</h3>
+        <p><strong>Name:</strong> {{ student['full_name'] }}</p>
+        <p><strong>Email:</strong> {{ student['email'] }}</p>
+        <p><strong>Member Since:</strong> {{ student['created_at'] }}</p>
+
+        <div class="actions">
+            <a href="{{ url_for('menu') }}">Order Food</a>
+            <a href="{{ url_for('my_orders') }}">View My Orders</a>
+        </div>
+    </section>
+
+    <h2>My Order History</h2>
+
+    {% if orders %}
+
+        {% for order in orders %}
+
+        <section class="order-card">
+
+            <h3>Order #{{ order['id'] }}</h3>
+
+            <p>
+                <strong>Token Number:</strong>
+                <span class="token">
+                    {{ order['token'] or 'Not assigned' }}
+                </span>
+            </p>
+
+            <p>
+                <strong>Food Items:</strong>
+                {{ order['items'] or 'No items' }}
+            </p>
+
+            <p>
+                <strong>Total Amount:</strong>
+                ₹{{ "%.2f"|format(order['total']) }}
+            </p>
+
+            <p>
+                <strong>Payment Method:</strong>
+                {{ order['payment_method'] or 'N/A' }}
+            </p>
+
+            <p>
+                <strong>Payment Status:</strong>
+                {{ order['payment_status'] or 'Pending' }}
+            </p>
+
+            <p>
+                <strong>Order Status:</strong>
+                <span class="status">{{ order['status'] }}</span>
+            </p>
+
+            <p>
+                <strong>Order Date:</strong>
+                {{ order['created_at'] }}
+            </p>
+
+        </section>
+
+        {% endfor %}
+
+    {% else %}
+
+        <section class="order-card empty">
+            <h3>No orders yet!</h3>
+            <p>Your food orders will appear here.</p>
+            <a href="{{ url_for('menu') }}">Explore Menu</a>
+        </section>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

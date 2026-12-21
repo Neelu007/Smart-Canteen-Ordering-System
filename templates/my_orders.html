@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="5">
+    <title>My Orders - Smart Canteen</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f6fa;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #198754;
+        }
+
+        .order-card {
+            background: white;
+            padding: 22px;
+            margin: 20px 0;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+        }
+
+        .token {
+            font-size: 30px;
+            font-weight: bold;
+            color: #198754;
+            letter-spacing: 5px;
+        }
+
+        .status {
+            font-weight: bold;
+            color: #d97706;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #198754;
+            color: white;
+            padding: 11px 20px;
+            text-decoration: none;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+
+        .empty {
+            text-align: center;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>My Orders</h1>
+    <p style="text-align:center;">
+        Your order history and live order status
+    </p>
+
+    {% if orders %}
+        {% for order in orders %}
+        <div class="order-card">
+
+            <h2>Order #{{ order['id'] }}</h2>
+
+            <p><strong>Order Token:</strong></p>
+            <div class="token">
+                {{ order['token'] or 'N/A' }}
+            </div>
+
+            <p><strong>Food Items:</strong>
+                {{ order['items'] or 'Item details unavailable' }}
+            </p>
+
+            <p><strong>Total Amount:</strong>
+                ₹{{ "%.2f"|format(order['total']) }}
+            </p>
+
+            <p><strong>Payment Method:</strong>
+                {{ order['payment_method'] or 'Not available' }}
+            </p>
+
+            <p><strong>Payment Status:</strong>
+                {{ order['payment_status'] or 'Not available' }}
+            </p>
+
+            <p><strong>Order Status:</strong>
+                <span class="status">{{ order['status'] }}</span>
+            </p>
+
+            <p><strong>Order Date:</strong>
+                {{ order['created_at'] }}
+            </p>
+
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty">
+            <h2>No orders found</h2>
+            <p>You have not placed any orders yet.</p>
+        </div>
+    {% endif %}
+
+    <div style="text-align:center;">
+        <a href="{{ url_for('menu') }}" class="btn">
+            Continue Shopping
+        </a>
+    </div>
+
+</div>
+</body>
+</html>

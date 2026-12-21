@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard - Smart Canteen</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="navbar">
+    <h2>🍴 Staff Dashboard</h2>
+    <nav>
+        <span>Welcome, {{ session['user_name'] }}</span>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+</header>
+
+<script>
+    setInterval(async function () {
+
+        try {
+            const response = await fetch(
+                "{{ url_for('session_status') }}",
+                {
+                    method: "GET",
+                    cache: "no-store",
+                    credentials: "same-origin"
+                }
+            );
+
+            if (response.status === 401) {
+                alert("Your staff account has been logged in on another device.");
+                window.location.replace(
+                    "{{ url_for('staff_login') }}"
+                );
+            }
+
+        } catch (error) {
+            console.log("Session check failed:", error);
+        }
+
+    }, 2000);
+</script>
+
+<section class="popular">
+
+    <h1>Staff Dashboard</h1>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p class="cart-message">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <h2>Add New Food Item</h2>
+
+    <form method="POST" action="{{ url_for('staff_add_food') }}" class="staff-form">
+
+        <input type="text" name="name" placeholder="Food Name" required>
+
+        <input type="text" name="description" placeholder="Description">
+
+        <input type="number" name="price" placeholder="Price" min="0.01" step="0.01" required>
+
+        <button type="submit" class="auth-btn">Add Food</button>
+
+    </form>
+
+    <h2>Manage Food Items</h2>
+
+    <div class="food-container">
+
+        {% for food in food_items %}
+
+        <div class="food-card">
+
+            <h3>{{ food['name'] }}</h3>
+            <p>{{ food['description'] }}</p>
+            <strong>₹{{ "%.2f"|format(food['price']) }}</strong>
+
+            <p>
+                Availability:
+                {% if food['available'] %}
+                    Available
+                {% else %}
+                    Unavailable
+                {% endif %}
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('staff_toggle_food', food_id=food['id']) }}">
+
+                <button type="submit" class="order-btn">
+                    Toggle Availability
+                </button>
+
+            </form>
+
+        </div>
+
+        {% else %}
+
+        <p>No food items found.</p>
+
+        {% endfor %}
+
+    </div>
+
+    <h2>Student Orders</h2>
+
+    {% for order in orders %}
+
+    <div class="cart-item">
+
+        <div>
+            <h3>Order #{{ order['id'] }}</h3>
+
+<h2 style="color:green;">
+    Token: {{ order['token'] or 'Old Order' }}
+</h2>
+
+<p>Student: {{ order['full_name'] }}</p>
+<p>Email: {{ order['email'] }}</p>
+<p>Food: {{ order['items'] or 'No items' }}</p>
+<p>Total: ₹{{ "%.2f"|format(order['total']) }}</p>
+
+<p>Payment Method:
+    {{ order['payment_method'] or 'Not available' }}
+</p>
+
+<p>Payment Status:
+    <strong>{{ order['payment_status'] or 'Not available' }}</strong>
+</p>
+
+<p>Order Status:
+    <strong>{{ order['status'] }}</strong>
+</p>
+            
+        </div>
+
+        <form method="POST"
+              action="{{ url_for('staff_update_order', order_id=order['id']) }}">
+
+            <label>Update Status</label>
+
+            <select name="status">
+                <option value="Pending">Pending</option>
+                <option value="Preparing">Preparing</option>
+                <option value="Ready">Ready</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+
+            <button type="submit" class="update-btn">
+                Update Order
+            </button>
+
+        </form>
+
+    </div>
+
+    {% else %}
+
+    <p>No student orders yet.</p>
+
+    {% endfor %}
+
+</section>
+
+<footer>
+    <p>© 2026 Smart Canteen Ordering System</p>
+</footer>
+
+</body>
+</html>

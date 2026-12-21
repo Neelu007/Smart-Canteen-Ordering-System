@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Successful</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<header class="navbar">
+    <h2>🍴 Smart Canteen</h2>
+</header>
+
+<section class="cart-section">
+
+    <div class="cart-summary">
+
+        <h1>🎉 Order Placed Successfully!</h1>
+
+        <h2>Thank you, {{ order['student_name'] }}!</h2>
+
+        <p>Your order number is:</p>
+
+        <h1 style="color:#e76f32;">
+            #{{ order['id'] }}
+        </h1>
+
+        <h2>
+            Total: ₹{{ "%.2f"|format(order['total']) }}
+        </h2>
+
+        <p>Status: {{ order['status'] }}</p>
+
+        <a href="{{ url_for('menu') }}" class="checkout-btn">
+            Back to Menu
+        </a>
+
+    </div>
+
+</section>
+
+<footer>
+    <p>© 2026 Smart Canteen Ordering System</p>
+</footer>
+
+</body>
+</html>

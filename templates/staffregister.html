@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Registration - Smart Canteen</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="auth-container">
+
+    <div class="auth-card">
+
+        <h1>👨‍🍳 Staff Registration</h1>
+        <p>Create your staff account.</p>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p class="cart-message">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+
+            <label>Full Name</label>
+            <input type="text" name="full_name" placeholder="Enter your name" required>
+
+            <label>Staff ID</label>
+            <input type="text" name="staff_id" placeholder="Enter Staff ID" required>
+
+            <label>Password</label>
+            <input type="password" name="password" minlength="8" placeholder="Minimum 8 characters" required>
+
+            <label>Staff Registration Code</label>
+            <input type="password" name="registration_code" placeholder="Enter registration code" required>
+
+            <button type="submit" class="auth-btn">Register as Staff</button>
+
+        </form>
+
+        <p>Already registered?
+            <a href="{{ url_for('staff_login') }}">Login here</a>
+        </p>
+
+        <a href="{{ url_for('home') }}">Back to Home</a>
+
+    </div>
+
+</div>
+
+</body>
+</html>

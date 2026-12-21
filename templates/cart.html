@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Cart - Smart Canteen</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<header class="navbar">
+    <h2>🍴 Smart Canteen</h2>
+
+    <nav>
+        <a href="/">Home</a>
+        <a href="/menu">Menu</a>
+        <a href="/cart">Cart</a>
+    </nav>
+</header>
+
+<section class="cart-section">
+
+    <h1>🛒 My Shopping Cart</h1>
+    <p class="cart-subtitle">Review your delicious food choices!</p>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p class="cart-message">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    {% if cart_items %}
+
+        <div class="cart-container">
+
+            {% for item in cart_items %}
+
+            <div class="cart-item">
+
+                <div class="cart-item-details">
+                    <h3>{{ item.name }}</h3>
+
+                    <p>Price:
+                        ₹{{ "%.2f"|format(item.price) }}
+                    </p>
+
+                    <p class="item-subtotal">
+                        Subtotal:
+                        ₹{{ "%.2f"|format(item.subtotal) }}
+                    </p>
+                </div>
+
+                <div class="cart-actions">
+
+                    <form action="{{ url_for('update_cart', food_id=item.id) }}"
+                          method="POST">
+
+                        <label>Quantity</label>
+
+                        <input type="number"
+                               name="quantity"
+                               value="{{ item.quantity }}"
+                               min="1"
+                               max="99"
+                               required>
+
+                        <button type="submit" class="update-btn">
+                            Update
+                        </button>
+                    </form>
+
+                    <form action="{{ url_for('remove_from_cart', food_id=item.id) }}"
+                          method="POST">
+
+                        <button type="submit" class="remove-btn">
+                            Remove
+                        </button>
+                    </form>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+            <div class="cart-summary">
+
+                <h2>Order Summary</h2>
+
+                <h3>
+                    Total Amount:
+                    ₹{{ "%.2f"|format(total) }}
+                </h3>
+
+                <a href="{{ url_for('checkout') }}"
+                   class="checkout-btn">
+                    Proceed to Checkout →
+                </a>
+
+                <a href="{{ url_for('menu') }}"
+                   class="continue-btn">
+                    Continue Shopping
+                </a>
+
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <div class="empty-cart">
+            <h2>Your Cart is Empty! 🛒</h2>
+
+            <p>Add some delicious food to get started.</p>
+
+            <a href="{{ url_for('menu') }}" class="checkout-btn">
+                Explore Menu
+            </a>
+        </div>
+
+    {% endif %}
+
+</section>
+
+<footer>
+    <p>© 2026 Smart Canteen Ordering System</p>
+</footer>
+
+</body>
+</html>

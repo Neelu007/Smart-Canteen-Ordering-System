@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Successful</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .success-box {
+            max-width: 500px;
+            margin: 60px auto;
+            padding: 30px;
+            text-align: center;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,.1);
+        }
+        .token {
+            font-size: 52px;
+            font-weight: bold;
+            letter-spacing: 8px;
+            color: #16834a;
+            margin: 20px 0;
+        }
+        .success {
+            color: #16834a;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="success-container">
+
+    <div class="success-icon">✓</div>
+
+    <h1>Order Successfully Placed!</h1>
+    <p>Your order has been confirmed. Thank you for ordering!</p>
+
+    <div class="order-details">
+        <h3>Order Details</h3>
+
+        <p><strong>Order ID:</strong> #{{ order.id }}</p>
+        <p><strong>Token:</strong> {{ order.token }}</p>
+        <p><strong>Total Amount:</strong> ₹{{ order.total }}</p>
+        <p><strong>Payment Method:</strong> {{ order.payment_method }}</p>
+        <p><strong>Order Status:</strong> {{ order.status }}</p>
+    </div>
+
+    <div class="order-buttons">
+        <a href="{{ url_for('my_profile') }}" class="view-orders-btn">
+            View My Orders
+        </a>
+
+        <a href="{{ url_for('menu') }}" class="continue-btn">
+            Continue Shopping
+        </a>
+    </div>
+
+</div>
+
+</body>
+</html>
