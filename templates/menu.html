@@ -20,7 +20,7 @@
 
     <nav>
         <a href="/">Home</a>
-        <a href="/menu">Menu</a>
+        <a href="{{ url_for('menu') }}">Menu</a>
 
         {% if session.get('role') == 'student' %}
             <a href="/cart">Cart</a>
@@ -30,7 +30,8 @@
 
             <div class="profile-box">
 
-                <button class="profile-btn" onclick="toggleProfile()">
+                <button type="button" class="profile-btn"
+                        onclick="toggleProfile()">
                     👤 My Profile
                 </button>
 
@@ -43,12 +44,15 @@
                     </p>
 
                     {% if session.get('role') == 'student' %}
+
                         <a href="/cart" class="order-btn">
                             View Cart
                         </a>
 
                     {% elif session.get('role') == 'staff' %}
+
                         <p>Staff Account</p>
+
                     {% endif %}
 
                     <a href="{{ url_for('logout') }}"
