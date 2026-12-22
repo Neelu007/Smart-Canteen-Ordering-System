@@ -1784,3 +1784,58 @@ footer p {
     border-radius: 12px;
     margin-bottom: 15px;
 }
+/* HAMBURGER MENU */
+
+.hamburger-menu {
+    position: relative;
+    margin-left: auto;
+}
+
+.menu-btn {
+    background: #ff8c00;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    font-size: 28px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 50px;
+    width: 180px;
+    background: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    border-radius: 10px;
+    overflow: hidden;
+    z-index: 1000;
+}
+
+.dropdown-menu.show {
+    display: block;
+}
+
+.dropdown-menu a {
+    display: block;
+    padding: 14px;
+    color: #333;
+    text-decoration: none;
+}
+
+.dropdown-menu a:hover {
+    background: #ffe0b2;
+}
+.category {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+}
+
+.category:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+}

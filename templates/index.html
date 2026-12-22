@@ -17,12 +17,21 @@
 
     <h2>🍴 Smart Canteen</h2>
 
-    <nav>
+    <nav class="hamburger-menu">
+
+    <button class="menu-btn" onclick="toggleMenu()" aria-label="Open navigation menu">
+        ☰
+    </button>
+
+    <div class="dropdown-menu" id="dropdownMenu">
         <a href="/">Home</a>
         <a href="/menu">Menu</a>
-        <a href="/register-login">Register/Login</a>
-    </nav>
+        <a href="/register-login">Login / Register</a>
+    </div>
 
+</nav>
+
+    
 </header>
 
 <main>
@@ -52,36 +61,35 @@
 
 
     <!-- CATEGORIES SECTION -->
-    <section class="categories">
+<section class="categories">
 
-        <h2>Explore Categories</h2>
+    <h2>Explore Categories</h2>
 
-        <div class="category-list">
+    <div class="category-list">
 
-            <div class="category">
-                🍕
-                <p>Snacks</p>
-            </div>
+        <a href="/menu?category=Snacks" class="category">
+            🍕
+            <p>Snacks</p>
+        </a>
 
-            <div class="category">
-                🍛
-                <p>Meals</p>
-            </div>
+        <a href="/menu?category=Meals" class="category">
+            🍛
+            <p>Meals</p>
+        </a>
 
-            <div class="category">
-                🥤
-                <p>Drinks</p>
-            </div>
+        <a href="/menu?category=Drinks" class="category">
+            🥤
+            <p>Drinks</p>
+        </a>
 
-            <div class="category">
-                🍰
-                <p>Desserts</p>
-            </div>
+        <a href="/menu?category=Desserts" class="category">
+            🍰
+            <p>Desserts</p>
+        </a>
 
-        </div>
+    </div>
 
-    </section>
-
+</section>
 
     <!-- POPULAR FOOD SECTION -->
     <section class="popular">
@@ -143,6 +151,16 @@
     <p>Fresh Food | Easy Ordering | Quick Service</p>
 
 </footer>
+<script>
+function toggleMenu() {
+    document.getElementById("dropdownMenu").classList.toggle("show");
+}
 
+document.addEventListener("click", function(event) {
+    if (!event.target.closest(".hamburger-menu")) {
+        document.getElementById("dropdownMenu").classList.remove("show");
+    }
+});
+</script>
 </body>
 </html>

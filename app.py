@@ -1,4 +1,3 @@
-
 from datetime import timedelta
 import secrets
 import os
@@ -17,57 +16,38 @@ from database import (
     get_connection
 )
 
+
+# ---------------------------------
 # APPLICATION SETTINGS
+# ---------------------------------
 
 app = Flask(__name__)
 
 app.secret_key = os.environ.get(
     "SECRET_KEY",
-    "change-this-development-secret-key"
+    "smart-canteen-local-secret-key"
 )
 
-app.config.update(
-    PERMANENT_SESSION_LIFETIME=timedelta(minutes=30),
-    SESSION_REFRESH_EACH_REQUEST=True,
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get("RENDER", "").lower() == "true"
-)
+app.permanent_session_lifetime = timedelta(minutes=30)
+app.config["SESSION_PERMANENT"] = True
 
-STAFF_REGISTRATION_CODE = os.environ.get(
-    "STAFF_REGISTRATION_CODE",
-    "STAFF2026"
-)
 
-create_tables()
-insert_sample_food()
-
-connection = get_connection()
-
-connection.execute("""
-    CREATE TABLE IF NOT EXISTS active_sessions (
-        role TEXT NOT NULL,
-        user_id INTEGER NOT NULL,
-        session_token TEXT NOT NULL,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UNIQUE(role, user_id)
-    )
-""")
-
-connection.commit()
-connection.close()
 # ---------------------------------
-# CHECK ACTIVE SESSION
+# SESSION STATUS
 # ---------------------------------
 
 @app.route("/session-status")
 def session_status():
+    if not session.get("role"):
+        return jsonify({"active": False}), 401
 
     if not is_session_active():
         session.clear()
         return jsonify({"active": False}), 401
 
+    session.permanent = True
     return jsonify({"active": True}), 200
+
 
 # ---------------------------------
 # SINGLE ACTIVE LOGIN SYSTEM
@@ -90,79 +70,13 @@ def is_session_active():
             WHERE role = ? AND user_id = ?
         """, (role, user_id)).fetchone()
 
-        return result is not None and result["session_token"] == token
+        return (
+            result is not None
+            and result["session_token"] == token
+        )
 
     finally:
         connection.close()
-
-
-def create_active_session(role, user_id):
-    token = secrets.token_urlsafe(32)
-
-    connection = get_connection()
-
-    try:
-        connection.execute("""
-            INSERT INTO active_sessions
-            (role, user_id, session_token)
-            VALUES (?, ?, ?)
-            ON CONFLICT(role, user_id)
-            DO UPDATE SET
-                session_token = excluded.session_token,
-                updated_at = CURRENT_TIMESTAMP
-        """, (role, user_id, token))
-
-        connection.commit()
-
-    finally:
-        connection.close()
-
-    return token
-
-from functools import wraps
-def student_required(function):
-
-    @wraps(function)
-    def wrapper(*args, **kwargs):
-
-        if session.get("role") != "student":
-            flash("Please login as a student first.")
-            return redirect(url_for("student_login"))
-
-        if not is_session_active():
-            session.clear()
-            flash("Your account was logged in on another device.")
-            return redirect(url_for("student_login"))
-
-        return function(*args, **kwargs)
-
-    return wrapper
-
-
-def staff_required(function):
-    @wraps(function)
-    def wrapper(*args, **kwargs):
-
-        if session.get("role") != "staff":
-            flash("Please login as staff first.")
-            return redirect(url_for("staff_login"))
-
-        if not is_session_active():
-            session.clear()
-            flash("Your session has expired. Please login again.")
-            return redirect(url_for("staff_login"))
-
-        return function(*args, **kwargs)
-
-    return wrapper
-
-def guest_only(function):
-
-    @wraps(function)
-    def wrapper(*args, **kwargs):
-        return function(*args, **kwargs)
-
-    return wrapper
 
 # ---------------------------------
 # HOME PAGE
@@ -181,32 +95,50 @@ def register_login():
     return render_template("login.html")
 
 # ---------------------------------
+# GUEST ONLY DECORATOR
+# ---------------------------------
+
+def guest_only(function):
+    @wraps(function)
+    def wrapper(*args, **kwargs):
+        if session.get("role"):
+            return redirect(url_for("menu"))
+
+        return function(*args, **kwargs)
+
+    return wrapper
+
+
+# ---------------------------------
 # STUDENT REGISTRATION
 # ---------------------------------
 
 @app.route("/student/register", methods=["GET", "POST"])
 @guest_only
 def student_register():
-
     if request.method == "POST":
+        # KEEP YOUR EXISTING REGISTRATION CODE HERE
+        pass
 
-        name = request.form.get("full_name", "").strip()
-        email = request.form.get("email", "").strip().lower()
-        password = request.form.get("password", "")
+    return render_template("student_register.html")
 
-        if not name or not email or not password:
+    name = request.form.get("full_name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+
+    if not name or not email or not password:
             flash("Please fill in all fields.")
             return redirect(url_for("student_register"))
 
-        if len(password) < 8:
+    if len(password) < 8:
             flash("Password must contain at least 8 characters.")
             return redirect(url_for("student_register"))
 
-        password_hash = generate_password_hash(password)
+    password_hash = generate_password_hash(password)
 
-        connection = get_connection()
+    connection = get_connection()
 
-        try:
+    try:
             connection.execute("""
                 INSERT INTO students
                 (full_name, email, password_hash)
@@ -218,7 +150,7 @@ def student_register():
             flash("Student registration successful! Please login.")
             return redirect(url_for("student_login"))
 
-        except Exception as error:
+    except Exception as error:
 
             if "UNIQUE" in str(error).upper():
                 flash("This email is already registered.")
@@ -226,7 +158,7 @@ def student_register():
                 app.logger.exception("Student registration failed")
                 flash("Registration failed. Please try again.")
 
-        finally:
+    finally:
             connection.close()
 
     return render_template("student_register.html")
@@ -429,14 +361,37 @@ def logout():
 @app.route("/menu")
 def menu():
 
+    category = request.args.get("category", "").strip().title()
+
+    categories = {
+        "Snacks": ["samosa", "fries", "sandwich"],
+        "Meals": ["idli", "dosa", "fried rice"],
+        "Drinks": ["tea", "coffee"],
+        "Desserts": ["cake"]
+    }
+
     connection = get_connection()
 
-    food_items = connection.execute("""
+    query = """
         SELECT id, name, description, price
         FROM menu_items
         WHERE available = 1
-        ORDER BY id
-    """).fetchall()
+    """
+
+    params = []
+
+    if category in categories:
+        conditions = []
+
+        for keyword in categories[category]:
+            conditions.append("LOWER(name) LIKE ?")
+            params.append("%" + keyword + "%")
+
+        query += " AND (" + " OR ".join(conditions) + ")"
+
+    query += " ORDER BY id"
+
+    food_items = connection.execute(query, params).fetchall()
 
     profile = None
 
@@ -457,8 +412,31 @@ def menu():
     return render_template(
         "menu.html",
         food_items=food_items,
-        profile=profile
+        profile=profile,
+        category=category
     )
+
+# ---------------------------------
+# STUDENT REQUIRED DECORATOR
+# ---------------------------------
+
+def student_required(function):
+    @wraps(function)
+    def wrapper(*args, **kwargs):
+
+        if session.get("role") != "student":
+            flash("Please login as a student first.", "warning")
+            return redirect("/register-login")
+
+        if not is_session_active():
+            session.clear()
+            flash("Your session has expired. Please login again.", "warning")
+            return redirect("/register-login")
+
+        return function(*args, **kwargs)
+
+    return wrapper
+
 # ---------------------------------
 # ADD TO CART
 # ---------------------------------
@@ -890,6 +868,27 @@ def my_profile():
     )
 
 # ---------------------------------
+# STAFF REQUIRED DECORATOR
+# ---------------------------------
+
+def staff_required(function):
+    @wraps(function)
+    def wrapper(*args, **kwargs):
+
+        if session.get("role") != "staff":
+            flash("Please login as staff first.", "warning")
+            return redirect("/register-login")
+
+        if not is_session_active():
+            session.clear()
+            flash("Your session has expired. Please login again.", "warning")
+            return redirect("/register-login")
+
+        return function(*args, **kwargs)
+
+    return wrapper
+
+# ---------------------------------
 # STAFF DASHBOARD
 #---------------------------------
 
@@ -1041,17 +1040,41 @@ def staff_update_order(order_id):
 # ---------------------------------
 
 # Get latest food availability
+
 @app.route("/api/menu-data")
 def menu_data():
 
+    category = request.args.get("category", "").strip().title()
+
+    categories = {
+        "Snacks": ["samosa", "fries", "sandwich"],
+        "Meals": ["idli", "dosa", "fried rice"],
+        "Drinks": ["tea", "coffee"],
+        "Desserts": ["cake"]
+    }
+
     connection = get_connection()
 
-    foods = connection.execute("""
+    query = """
         SELECT id, name, description, price, available
         FROM menu_items
         WHERE available = 1
-        ORDER BY id
-    """).fetchall()
+    """
+
+    params = []
+
+    if category in categories:
+        conditions = []
+
+        for keyword in categories[category]:
+            conditions.append("LOWER(name) LIKE ?")
+            params.append("%" + keyword + "%")
+
+        query += " AND (" + " OR ".join(conditions) + ")"
+
+    query += " ORDER BY id"
+
+    foods = connection.execute(query, params).fetchall()
 
     connection.close()
 

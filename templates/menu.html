@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,6 +15,7 @@
 <body>
 
 <header class="navbar">
+
     <h2>🍴 Smart Canteen</h2>
 
     <nav>
@@ -25,104 +27,118 @@
         {% endif %}
 
         {% if profile %}
-        <div class="profile-box">
-            <button class="profile-btn"
-                    onclick="toggleProfile()">
-                👤 My Profile
-            </button>
 
-            <div id="profileDropdown" class="profile-dropdown">
+            <div class="profile-box">
 
-                <h3>My Profile</h3>
+                <button class="profile-btn" onclick="toggleProfile()">
+                    👤 My Profile
+                </button>
 
-                <p><b>Name:</b> {{ profile['full_name'] }}</p>
+                <div id="profileDropdown" class="profile-dropdown">
 
-                {% if session.get('role') == 'student' %}
-<form action="{{ url_for('add_to_cart', food_id=food['id']) }}"
-      method="POST">
-    <button type="submit" class="order-btn">
-        Add to Cart
-    </button>
-</form>
-{% elif not session.get('role') %}
-    <a href="{{ url_for('student_login') }}" class="order-btn">
-        Login to Order
-    </a>
-{% else %}
-    <p>Staff Account</p>
-{% endif %}
+                    <h3>My Profile</h3>
 
-                <a href="{{ url_for('logout') }}"
-                   class="logout-btn">Logout</a>
+                    <p>
+                        <b>Name:</b> {{ profile['full_name'] }}
+                    </p>
+
+                    {% if session.get('role') == 'student' %}
+                        <a href="/cart" class="order-btn">
+                            View Cart
+                        </a>
+
+                    {% elif session.get('role') == 'staff' %}
+                        <p>Staff Account</p>
+                    {% endif %}
+
+                    <a href="{{ url_for('logout') }}"
+                       class="logout-btn">
+                        Logout
+                    </a>
+
+                </div>
 
             </div>
-        </div>
+
+        {% elif not session.get('role') %}
+
+            <a href="/register-login">Login</a>
+
         {% endif %}
+
     </nav>
+
 </header>
 
-<script>
-function toggleProfile() {
-    const dropdown = document.getElementById("profileDropdown");
-
-    dropdown.style.display =
-        dropdown.style.display === "block" ? "none" : "block";
-}
-</script>
 
 <section class="popular">
 
-    <h1>Our Delicious Menu 🍕</h1>
+    <h1>
+        {% if category %}
+            {{ category }} Menu 🍕
+        {% else %}
+            Our Delicious Menu 🍕
+        {% endif %}
+    </h1>
+
     <p>Choose your favourite food!</p>
+
 
     <div class="food-container" id="food-container">
 
         {% for food in food_items %}
 
-        <div class="food-card">
+            <div class="food-card">
 
-            const imageName = food.name
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, "-");
+                
+<img
+    src="{{ url_for('static', filename='images/food/' ~ (food['name']|lower|replace(' ', '-') ~ '.jpg')) }}"
+    alt="{{ food['name'] }}"
+    class="food-image"
+    onerror="this.onerror=null; this.src='/static/images/food/default.jpg';"
+>
 
-const imageHTML = `
-    <img
-        src="/static/images/food/${encodeURIComponent(imageName)}.jpg"
-        alt="${escapeHTML(food.name)}"
-        class="food-image"
-        onerror="this.src='/static/images/food/default.jpg'"
-    >
-`;
-    
-            <h3>{{ food['name'] }}</h3>
 
-            <p>
-                {{ food['description'] or 'Fresh and delicious food' }}
-            </p>
+                <h3>{{ food['name'] }}</h3>
 
-            <div class="food-bottom">
+                <p>
+                    {{ food['description'] or 'Fresh and delicious food' }}
+                </p>
 
-                <strong>
-                    ₹{{ "%.2f"|format(food['price']) }}
-                </strong>
+                <div class="food-bottom">
 
-                <form action="{{ url_for('add_to_cart', food_id=food['id']) }}"
-                      method="POST">
+                    <strong>
+                        ₹{{ "%.2f"|format(food['price']) }}
+                    </strong>
 
-                    <button type="submit" class="order-btn">
-                        Add to Cart
-                    </button>
+                    {% if session.get('role') == 'student' %}
 
-                </form>
+                        <form
+                            action="{{ url_for('add_to_cart', food_id=food['id']) }}"
+                            method="POST"
+                        >
+
+                            <button type="submit" class="order-btn">
+                                Add to Cart
+                            </button>
+
+                        </form>
+
+                    {% elif not session.get('role') %}
+
+                        <a href="/register-login" class="order-btn">
+                            Login to Order
+                        </a>
+
+                    {% endif %}
+
+                </div>
 
             </div>
 
-        </div>
-
         {% else %}
 
-        <p>No food items are currently available.</p>
+            <p>No food items are currently available.</p>
 
         {% endfor %}
 
@@ -130,74 +146,47 @@ const imageHTML = `
 
 </section>
 
+
 <footer>
+
     <p>© 2026 Smart Canteen Ordering System</p>
+
 </footer>
+
+
 <script>
-const escapeMenuHTML = (value) => {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[char]);
-};
 
-async function updateMenu() {
-    try {
-        const response = await fetch(
-            "{{ url_for('menu_data') }}",
-            { credentials: "same-origin" }
-        );
+function toggleProfile() {
 
-        if (!response.ok) return;
+    const dropdown = document.getElementById("profileDropdown");
 
-        const data = await response.json();
+    if (dropdown) {
 
-        document.getElementById("food-container").innerHTML =
-            data.foods.map(food => {
-    const imageName = food.name.toLowerCase()
-        .trim()
-        .replace(/\s+/g, "-");
+        dropdown.style.display =
+            dropdown.style.display === "block" ? "none" : "block";
 
-    return `
-        <div class="food-card">
-
-            <img
-                src="/static/images/food/${encodeURIComponent(imageName)}.jpg"
-                alt="${escapeMenuHTML(food.name)}"
-                class="food-image"
-                onerror="this.style.display='none'"
-            >
-
-            <h3>${escapeMenuHTML(food.name)}</h3>
-
-            <p>${escapeMenuHTML(
-                food.description || "Fresh and delicious food"
-            )}</p>
-
-            <div class="food-bottom">
-                <strong>₹${Number(food.price).toFixed(2)}</strong>
-
-                <form action="/cart/add/${food.id}" method="POST">
-                    <button type="submit" class="order-btn">
-                        Add to Cart
-                    </button>
-                </form>
-            </div>
-
-        </div>
-    `;
-}).join("") || "<p>No food items are currently available.</p>";
-
-    } catch (error) {
-        console.error("Menu update failed:", error);
     }
+
 }
 
-updateMenu();
-setInterval(updateMenu, 5000);
+
+// Close profile dropdown when clicking outside
+
+document.addEventListener("click", function(event) {
+
+    const profileBox = document.querySelector(".profile-box");
+
+    const dropdown = document.getElementById("profileDropdown");
+
+    if (profileBox && dropdown && !profileBox.contains(event.target)) {
+
+        dropdown.style.display = "none";
+
+    }
+
+});
+
 </script>
+
 </body>
 </html>
