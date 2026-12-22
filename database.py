@@ -2,18 +2,27 @@
 import sqlite3
 from pathlib import Path
 
+# Database file will be created in the same folder as database.py
 DB_NAME = Path(__file__).resolve().parent / "canteen.db"
 
 
 def get_connection():
-    connection = sqlite3.connect(DB_NAME, timeout=30)
+    """Create and return a database connection."""
+    connection = sqlite3.connect(
+        str(DB_NAME),
+        timeout=30
+    )
+
     connection.row_factory = sqlite3.Row
+
     connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA busy_timeout = 30000")
+
     return connection
 
 
 def create_tables():
+    """Create database tables and safely migrate older databases."""
     connection = get_connection()
 
     try:
@@ -25,7 +34,7 @@ def create_tables():
                 name TEXT NOT NULL,
                 description TEXT,
                 price REAL NOT NULL,
-                available INTEGER DEFAULT 1
+                available INTEGER NOT NULL DEFAULT 1
             );
 
             CREATE TABLE IF NOT EXISTS students (
@@ -51,9 +60,12 @@ def create_tables():
                 student_id INTEGER,
                 student_name TEXT NOT NULL DEFAULT '',
                 total REAL NOT NULL,
-                status TEXT DEFAULT 'Pending',
+                status TEXT NOT NULL DEFAULT 'Pending',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY(student_id) REFERENCES students(id)
+                token TEXT,
+                payment_method TEXT,
+                payment_status TEXT NOT NULL DEFAULT 'Pending',
+                FOREIGN KEY (student_id) REFERENCES students(id)
             );
 
             CREATE TABLE IF NOT EXISTS order_items (
@@ -61,10 +73,10 @@ def create_tables():
                 order_id INTEGER NOT NULL,
                 food_id INTEGER,
                 food_name TEXT NOT NULL DEFAULT '',
-                quantity INTEGER NOT NULL,
-                price REAL NOT NULL,
-                FOREIGN KEY(order_id) REFERENCES orders(id),
-                FOREIGN KEY(food_id) REFERENCES menu_items(id)
+                quantity INTEGER NOT NULL DEFAULT 1,
+                price REAL NOT NULL DEFAULT 0,
+                FOREIGN KEY (order_id) REFERENCES orders(id),
+                FOREIGN KEY (food_id) REFERENCES menu_items(id)
                     ON DELETE SET NULL
             );
 
@@ -99,6 +111,8 @@ def create_tables():
                     f"ALTER TABLE staff ADD COLUMN {column} {definition}"
                 )
 
+        # Create unique indexes only when existing data permits it.
+        # Multiple NULL values are allowed by SQLite unique indexes.
         connection.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_email
             ON staff(email)
@@ -165,11 +179,11 @@ def create_tables():
                 )
 
         connection.commit()
+        print("Database tables and migrations completed successfully!")
 
-        print("Database tables and migrations completed!")
-
-    except Exception:
+    except sqlite3.Error as error:
         connection.rollback()
+        print("Database setup error:", error)
         raise
 
     finally:
@@ -177,6 +191,7 @@ def create_tables():
 
 
 def insert_sample_food():
+    """Insert sample menu items when the menu is empty."""
     connection = get_connection()
 
     try:
@@ -185,7 +200,6 @@ def insert_sample_food():
         ).fetchone()[0]
 
         if existing == 0:
-
             foods = [
                 ("Veg Burger", "Fresh vegetable burger", 60),
                 ("Pizza", "Cheese and vegetable pizza", 120),
@@ -202,11 +216,21 @@ def insert_sample_food():
             """, foods)
 
             connection.commit()
-
-            print("Sample food items inserted!")
+            print("Sample food items inserted successfully!")
 
         else:
             print("Sample food items already exist.")
 
+    except sqlite3.Error as error:
+        connection.rollback()
+        print("Sample food insertion error:", error)
+        raise
+
     finally:
         connection.close()
+
+
+if __name__ == "__main__":
+    create_tables()
+    insert_sample_food()
+    print("Database is ready!")
